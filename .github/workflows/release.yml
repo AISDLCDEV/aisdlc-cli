@@ -1,0 +1,82 @@
+name: Release
+
+# A tag vX.Y.Z (equal to config.Version) publishes a GitHub release:
+# - the archives, SHA256SUMS.txt and install.sh from scripts/release.sh;
+# - an SPDX SBOM;
+# - build provenance attestations, once the repository is public (`gh attestation verify`).
+# Run by hand (Actions > Release > Run workflow) it is a dry run: the same build, kept as a workflow artifact,
+# nothing published.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # build attestations
+      attestations: write
+    steps:
+      # The runner context isn't available in a job's env, so OUT is set here (a job-level OUT made the file invalid:
+      # every push showed a failed run with no jobs, and a tag would have published nothing).
+      - name: Output folder
+        run: echo "OUT=$RUNNER_TEMP/release" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          v=$(sed -n 's/^var Version = "\(.*\)"$/\1/p' internal/config/config.go)
+          if [ "$REF_TYPE" = tag ] && [ "$REF_NAME" != "v$v" ]; then
+            echo "::error::Tag $REF_NAME doesn't match config.Version $v"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+      - name: Test
+        run: go test ./...
+      - name: Build
+        run: scripts/release.sh "$OUT"
+      - name: SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: .
+          format: spdx-json
+          output-file: ${{ runner.temp }}/release/cli/aisdlc.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Attest build provenance
+        if: ${{ github.ref_type == 'tag' && !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release/cli/aisdlc_*
+      - name: Keep the dry run
+        if: ${{ github.ref_type != 'tag' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dry-run
+          path: ${{ runner.temp }}/release
+      - name: Publish
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "aisdlc $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$OUT"/cli/aisdlc_* "$OUT/cli/SHA256SUMS.txt" "$OUT/cli/aisdlc.spdx.json" "$OUT/install.sh"

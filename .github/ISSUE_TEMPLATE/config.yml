@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/AISDLCDEV/aisdlc-cli/security/advisories/new
+    about: Please report vulnerabilities privately (or email support@aisdlc.dev), not in a public issue.
+  - name: Questions about missions, purchases or reports
+    url: https://aisdlc.dev/contact
+    about: For the AISDLC.DEV service itself, not the CLI.
