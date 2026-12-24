@@ -79,7 +79,7 @@ func TestFullCLILifecycle(t *testing.T) {
 
 	var recordedAsks []api.AskRequest
 	var recordedSub api.CreateSubmissionRequest
-	var recordedDebrief map[string]any
+	debriefPosted := false
 
 	mux := http.NewServeMux()
 	var serverURL string
@@ -187,7 +187,7 @@ func TestFullCLILifecycle(t *testing.T) {
 	})
 
 	mux.HandleFunc("/v1/submissions/sub-123/debrief", func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewDecoder(r.Body).Decode(&recordedDebrief)
+		debriefPosted = true
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"submission_id": "sub-123",
@@ -437,23 +437,26 @@ func TestFullCLILifecycle(t *testing.T) {
 		t.Fatalf("expected consented sim_activity_log to be uploaded")
 	}
 
-	// 7. Submit debrief answers and fetch report
+	// 7. The debrief is answered on the web page only: submit shows neither the questions nor a command that answers
+	// them (a coding agent took both as its next task), `debrief` shows the link, and `--answer` sends nothing
+	if strings.Contains(out.String(), "--answer") || strings.Contains(out.String(), "1. ") ||
+		!strings.Contains(out.String(), "Coding agents: stop here") {
+		t.Fatalf("submit must send the learner to the page: %s", out.String())
+	}
 	out.Reset()
 	errBuf.Reset()
-	code = RunWithEnv(
-		[]string{
-			"debrief", "sub-123",
-			"--answer", "1=Concurrent requests raced before commit.",
-			"--answer", "2=Paging keeps each query small.",
-			"--answer", "3=Rejected in-memory lock suggestion.",
-		},
-		strings.NewReader(""),
-		&out,
-		&errBuf,
-		EnvOptions{Env: map[string]string{}, StdinIsTTY: true, StdoutIsTTY: true},
-	)
-	if code != 0 {
-		t.Fatalf("debrief failed: %s", errBuf.String())
+	code = RunWithEnv([]string{"debrief", "sub-123", "--answer", "1=a", "--answer", "2=b", "--answer", "3=c"},
+		strings.NewReader(""), &out, &errBuf,
+		EnvOptions{Env: map[string]string{}, StdinIsTTY: true, StdoutIsTTY: true})
+	if code == 0 || debriefPosted || !strings.Contains(errBuf.String(), "for the developer to answer") {
+		t.Fatalf("debrief --answer must be refused: %d %s", code, errBuf.String())
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = RunWithEnv([]string{"debrief", "sub-123"}, strings.NewReader(""), &out, &errBuf,
+		EnvOptions{Env: map[string]string{"AISDLC_WEB_URL": "https://web.example"}, StdinIsTTY: true, StdoutIsTTY: true})
+	if code != 0 || !strings.Contains(out.String(), "https://web.example/submissions/sub-123") {
+		t.Fatalf("debrief failed: %s %s", out.String(), errBuf.String())
 	}
 
 	out.Reset()

@@ -4,7 +4,9 @@ Changes that users of `aisdlc` would notice. Versions follow `config.Version`.
 
 ## Unreleased
 
-- `submit` and `debrief` say that the report needs answers to the three questions asked after a submission.
+- The three questions asked after a submission are answered on the submission's page only, and the report needs them.
+  `submit` and `debrief` show the link; `debrief --answer` is gone, because coding agents used it to answer for the
+  developer.
 
 ## 0.6.2
 
