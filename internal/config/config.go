@@ -9,7 +9,7 @@ import (
 )
 
 // Version is the CLI version; release builds set it with -ldflags "-X .../internal/config.Version=…" (scripts/release.sh).
-var Version = "0.6.2"
+var Version = "0.6.3"
 
 // DefaultAPIURL is production's API: a learner only runs `aisdlc login`. Staging and local runs pass
 // `login --api-url` (saved in the config) or set $AISDLC_API_URL.
