@@ -251,11 +251,6 @@ type CreateSubmissionResponse struct {
 	DebriefQuestions []DebriefQuestion `json:"debrief_questions"`
 }
 
-type DebriefAnswer struct {
-	Number int    `json:"question_number"`
-	Answer string `json:"answer"`
-}
-
 func (c *Client) doJSON(method, path string, reqBody, respBody any) error {
 	var bodyReader io.Reader
 	if reqBody != nil {
@@ -436,17 +431,6 @@ func (c *Client) Submit(req CreateSubmissionRequest) (*CreateSubmissionResponse,
 		return nil, err
 	}
 	return &out, nil
-}
-
-func (c *Client) SubmitDebrief(submissionID string, answers []DebriefAnswer) (map[string]any, error) {
-	var out map[string]any
-	err := c.doJSON(http.MethodPost, "/v1/submissions/"+submissionID+"/debrief", map[string]any{
-		"answers": answers,
-	}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *Client) GetReport(submissionID string) (map[string]any, error) {
