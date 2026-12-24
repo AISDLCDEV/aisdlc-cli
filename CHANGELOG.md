@@ -2,6 +2,10 @@
 
 Changes that users of `aisdlc` would notice. Versions follow `config.Version`.
 
+## Unreleased
+
+- `submit` and `debrief` say that the report needs answers to the three questions asked after a submission.
+
 ## 0.6.2
 
 - Published as open source under the Apache License 2.0.

@@ -1150,7 +1150,7 @@ func cmdSubmit(args []string, stdin io.Reader, stdout io.Writer, envOpts EnvOpti
 	p.Note(fmt.Sprintf("job %s · status %s", resp.JobID, resp.Status))
 	web := webBaseURL(cfg.APIURL, cfg.WebURL, envOpts.Env["AISDLC_WEB_URL"])
 	if len(resp.DebriefQuestions) > 0 {
-		p.Section("Debrief: three questions while it is evaluated")
+		p.Section("Next: answer three questions to get your report")
 		qs := make([]string, len(resp.DebriefQuestions))
 		for i, q := range resp.DebriefQuestions {
 			qs[i] = q.Question
@@ -1158,14 +1158,18 @@ func cmdSubmit(args []string, stdin io.Reader, stdout io.Writer, envOpts EnvOpti
 		p.Numbered(qs...)
 		p.Blank()
 		if web != "" {
-			p.Para("Answer them on " + p.Accent(web+"/submissions/"+resp.SubmissionID) + ", or here:")
+			p.Para("Answer them in your own words on " + p.Accent(web+"/submissions/"+resp.SubmissionID) + ", or here:")
 		} else {
 			p.Para("Answer them here:")
 		}
 		p.Command(fmt.Sprintf("aisdlc debrief %s --answer \"1=...\" --answer \"2=...\" --answer \"3=...\"", resp.SubmissionID))
 	}
-	p.Section("Next")
-	p.Para("When the evaluation is done, read your report:")
+	p.Section("Then")
+	if len(resp.DebriefQuestions) > 0 {
+		p.Para("Once you have answered and a person has reviewed the report, read it:")
+	} else {
+		p.Para("When the evaluation is done, read your report:")
+	}
 	p.Command("aisdlc report " + resp.SubmissionID)
 	p.Blank()
 	return nil
@@ -1184,7 +1188,7 @@ func cmdDebrief(args []string, stdout io.Writer, envOpts EnvOptions) error {
 	}
 	submissionID := pos[0]
 	if len(rawAnswers) == 0 {
-		return fmt.Errorf("provide at least one `--answer '<number>=<text>'`")
+		return fmt.Errorf("answer all three questions: --answer '1=...' --answer '2=...' --answer '3=...'")
 	}
 
 	answers := make([]api.DebriefAnswer, 0, len(rawAnswers))
@@ -1217,7 +1221,7 @@ func cmdDebrief(args []string, stdout io.Writer, envOpts EnvOptions) error {
 	p.Success(fmt.Sprintf("Debrief recorded for submission %s", p.Bold(submissionID)))
 	p.Note(fmt.Sprintf("status %v", resp["status"]))
 	p.Section("Next")
-	p.Para("When the evaluation is done, read your report:")
+	p.Para("When a person has reviewed the report, read it:")
 	p.Command("aisdlc report " + submissionID)
 	p.Blank()
 	return nil

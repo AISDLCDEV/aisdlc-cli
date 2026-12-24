@@ -71,7 +71,7 @@ aisdlc report <submission_id>
 | `hint` | A Socratic hint at `--level 1`, `2` or `3`. Not available in Benchmark mode. |
 | `consent` | Changes your answer about uploading agent transcripts. |
 | `submit` | Sends your changes (`git diff` against the base commit) and, with your consent, redacted agent transcripts. |
-| `debrief` | Answers the three questions asked after a submission. |
+| `debrief` | Answers the three questions asked after a submission. The report needs them. |
 | `report` | Prints your report. `--json` prints the server's response unchanged. |
 
 Run `aisdlc --help` or `aisdlc <command> --help` for every flag.
